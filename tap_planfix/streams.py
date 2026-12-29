@@ -367,11 +367,12 @@ class Filter555412Stream(PlanfixStream):
     records_jsonpath = "$.tasks[*]"
     filters = []
     filter_id = "555412"
-    fields = "id,name,counterparty,48510,48398,48506,48514,48516,48520,48518,48546,48522,48524,48526,48528,48530,48532,48534,48536,48538,48508,48512,48630,48846,49092,49094"
+    fields = "id,name,status,counterparty,48510,48398,48506,48514,48516,48520,48518,48546,48522,48524,48526,48528,48530,48532,48534,48536,48538,48508,48512,48630,48846,49092,49094,48550"
 
     fields_name_map = {
         "id": to_translit("ID Цикла"),
         "name": to_translit("Задача"),
+        "status": to_translit("status"),
         "counterparty.name": to_translit("Контрагент"),
         "counterparty.id": to_translit("ID контакта ПФ"),
         48510: to_translit("SiteUserID"),
@@ -397,11 +398,13 @@ class Filter555412Stream(PlanfixStream):
         48846: to_translit("Ссылки на тур"),
         49092: to_translit("Причина завершения цикла"),
         49094: to_translit("Объединен в цикл"),
+        48550: to_translit("Дата завершения цикла лида"),
     }
 
     schema = th.PropertiesList(
         th.Property(to_translit("ID Цикла"), th.IntegerType),
         th.Property(to_translit("Задача"), th.StringType),
+        th.Property(to_translit("status"), th.StringType),
         th.Property(to_translit("Контрагент"), th.StringType),
         th.Property(to_translit("ID контакта ПФ"), th.StringType),
         th.Property(to_translit("SiteUserID"), th.StringType),
@@ -427,6 +430,7 @@ class Filter555412Stream(PlanfixStream):
         th.Property(to_translit("Ссылки на тур"), th.StringType),
         th.Property(to_translit("Причина завершения цикла"), th.StringType),
         th.Property(to_translit("Объединен в цикл"), th.StringType),
+        th.Property(to_translit("Дата завершения цикла лида"), th.DateTimeType),
         th.Property("offset", th.IntegerType),
         th.Property("upload_timestamp", th.DateTimeType),
     ).to_dict()
@@ -437,6 +441,7 @@ class Filter555412Stream(PlanfixStream):
 
         dict_task['id'] = row.get('id')
         dict_task['name'] = row.get('name')
+        dict_task['status'] = row.get('status', {}).get('name')
         dict_task['counterparty.id'] = row.get('counterparty', {}).get('id')
         dict_task['counterparty.name'] = row.get('counterparty', {}).get('name')
 
@@ -445,7 +450,7 @@ class Filter555412Stream(PlanfixStream):
                 try:
                     if field.get('stringValue') == '':
                         dict_task[key] = None
-                    elif key in [48506, 48512]:
+                    elif key in [48506, 48512, 48550]:
                         dict_task[key] = datetime.datetime.strptime(field.get('stringValue'), '%d-%m-%Y %H:%M')
                         dict_task[key] = datetime.datetime.strftime(dict_task[key], '%Y-%m-%d %H:%M:%S')
                     elif key in [48516, 48546, 48522, 48524]:
